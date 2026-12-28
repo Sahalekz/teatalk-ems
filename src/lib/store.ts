@@ -233,6 +233,10 @@ export async function upsertTask(
   const isNew = !task.id;
   const safeAttachment = sanitizeAttachment(task.proof_url, task.proof_name);
 
+  if (isNew && task.status === 'Achieved') {
+    throw new Error('Tasks must be Submitted before they can be approved as Achieved.');
+  }
+
   if (!director) {
     if (task.status === 'Achieved') {
       throw new Error('Only the Director can approve and mark a task as Achieved.');
@@ -315,6 +319,10 @@ export async function upsertTask(
         return data as TaskItem;
       }
 
+      if (full.status === 'Achieved' && existingTask.status !== 'Achieved' && existingTask.status !== 'Submitted') {
+        throw new Error('Tasks must be in Submitted status before they can be approved.');
+      }
+
       const { created_at: _c, ...updatePayload } = full;
       const { data, error } = await supabase
         .from('tasks')
@@ -365,6 +373,10 @@ export async function upsertTask(
       saveLocalDB(db);
       await addAuditLog(actor, 'TASK_UPDATED', 'task', `Updated "${merged.title}" (${merged.status})`, full.id);
       return merged;
+    }
+
+    if (full.status === 'Achieved' && existingTask.status !== 'Achieved' && existingTask.status !== 'Submitted') {
+      throw new Error('Tasks must be in Submitted status before they can be approved.');
     }
 
     db.tasks = db.tasks.map((t) =>

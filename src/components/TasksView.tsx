@@ -206,6 +206,14 @@ export const TasksView: React.FC<TasksViewProps> = ({
         setSaving(false);
         return;
       }
+      if (
+        finalStatus === 'Achieved' &&
+        (!editingTask || (editingTask.status !== 'Submitted' && editingTask.status !== 'Achieved'))
+      ) {
+        setFormError('Tasks must be in Submitted status before they can be approved.');
+        setSaving(false);
+        return;
+      }
       const enforcedOwner = isDirector
         ? ownerEmail
         : editingTask
@@ -252,7 +260,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
 
   const handleQuickApprove = async (t: TaskItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!isDirector) return;
+    if (!isDirector || t.status !== 'Submitted') return;
     await upsertTask(
       {
         ...t,
@@ -525,7 +533,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                         <Pill className={getStatusBadgeClasses(eff)}>{eff}</Pill>
                       </td>
                       <td className="py-3.5 px-5 text-right whitespace-nowrap no-print">
-                        {isDirector && t.status !== 'Achieved' ? (
+                        {isDirector && t.status === 'Submitted' ? (
                           <button
                             onClick={(e) => handleQuickApprove(t, e)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition cursor-pointer"
@@ -690,7 +698,12 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 onChange={(e) => setStatus(e.target.value as TaskStatus)}
                 className="w-full px-3 py-2 rounded-xl border border-[#DFD5C8] text-sm bg-white disabled:bg-stone-50"
               >
-                {(isDirector ? DIRECTOR_STATUS_OPTIONS : HEAD_STATUS_OPTIONS).map((s) => (
+                {(isDirector
+                  ? editingTask && (editingTask.status === 'Submitted' || editingTask.status === 'Achieved')
+                    ? DIRECTOR_STATUS_OPTIONS
+                    : DIRECTOR_STATUS_OPTIONS.filter((s) => s !== 'Achieved')
+                  : HEAD_STATUS_OPTIONS
+                ).map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
@@ -805,7 +818,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
               >
                 Close
               </button>
-              {editingTask && isDirector && status !== 'Achieved' && (
+              {editingTask && isDirector && editingTask.status === 'Submitted' && (
                 <button
                   type="button"
                   disabled={saving}

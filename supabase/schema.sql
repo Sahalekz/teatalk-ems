@@ -129,10 +129,22 @@ as $$
 declare
   jwt_email text := lower(coalesce((select auth.jwt())->>'email', ''));
 begin
-  if auth.uid() is not null and not private.is_director() then
-    if new.status = 'Achieved' and (tg_op = 'INSERT' or old.status is distinct from 'Achieved') then
-      raise exception 'Forbidden: Only the Director can approve and mark a task as Achieved.';
+  -- Enforce workflow: task must be Submitted before it can be approved as Achieved
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' and new.status = 'Achieved' then
+      raise exception 'Forbidden: Tasks must be Submitted before they can be approved as Achieved.';
     end if;
+    if tg_op = 'UPDATE' and new.status = 'Achieved' and old.status is distinct from 'Achieved' then
+      if not private.is_director() then
+        raise exception 'Forbidden: Only the Director can approve and mark a task as Achieved.';
+      end if;
+      if old.status is distinct from 'Submitted' then
+        raise exception 'Forbidden: Tasks must be in Submitted status before they can be approved.';
+      end if;
+    end if;
+  end if;
+
+  if auth.uid() is not null and not private.is_director() then
 
     if tg_op = 'INSERT' then
       if lower(new.owner_email) <> jwt_email then
