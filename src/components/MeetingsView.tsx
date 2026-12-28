@@ -8,6 +8,7 @@ import {
   Users,
   ArrowRight,
   ClipboardList,
+  X,
 } from 'lucide-react';
 import { Cadence, MeetingRecord, TaskItem, UserProfile } from '../types';
 import {
@@ -74,6 +75,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
   const [type, setType] = useState<Cadence>('weekly');
   const [meetingDate, setMeetingDate] = useState(getTodayISO());
   const [attendees, setAttendees] = useState<string[]>(TEATALK_USERS.map((u) => u.email));
+  const [customAttendee, setCustomAttendee] = useState('');
   const [agenda, setAgenda] = useState('');
   const [discussion, setDiscussion] = useState('');
   const [decisions, setDecisions] = useState('');
@@ -87,6 +89,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
     );
     setMeetingDate(getTodayISO());
     setAttendees(TEATALK_USERS.map((u) => u.email));
+    setCustomAttendee('');
     setAgenda('');
     setDiscussion('');
     setDecisions('');
@@ -102,6 +105,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
     setTitle(m.title);
     setMeetingDate(m.meeting_date);
     setAttendees(m.attendees || []);
+    setCustomAttendee('');
     setAgenda(m.agenda);
     setDiscussion(m.discussion);
     setDecisions(m.decisions);
@@ -114,6 +118,19 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
       prev.includes(email) ? prev.filter((e) => e !== email) : [...prev, email]
     );
   };
+
+  const addCustomAttendee = () => {
+    const cleaned = customAttendee.trim();
+    if (!cleaned) return;
+    setAttendees((prev) => {
+      const exists = prev.some((a) => a.toLowerCase() === cleaned.toLowerCase());
+      return exists ? prev : [...prev, cleaned];
+    });
+    setCustomAttendee('');
+  };
+
+  const knownEmails = new Set(TEATALK_USERS.map((u) => u.email.toLowerCase()));
+  const extraAttendees = attendees.filter((a) => !knownEmails.has(a.toLowerCase()));
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -329,7 +346,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                             key={email}
                             className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-stone-100 text-xs text-stone-700"
                           >
-                            <Avatar user={u} size="sm" />
+                            <Avatar user={u} name={u?.name || email} size="sm" />
                             <span>{u?.name.split(' ')[0] || email}</span>
                           </span>
                         );
@@ -517,6 +534,50 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                   </button>
                 );
               })}
+            </div>
+
+            {extraAttendees.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                {extraAttendees.map((name) => (
+                  <span
+                    key={name}
+                    className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-[#FEF6E5] text-[#3D0603] border border-[#F3D295]"
+                  >
+                    {name}
+                    <button
+                      type="button"
+                      onClick={() => toggleAttendee(name)}
+                      className="p-0.5 rounded-full hover:bg-[#F3D295]/60 cursor-pointer"
+                      aria-label={`Remove ${name}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex gap-2 mt-2.5">
+              <input
+                type="text"
+                value={customAttendee}
+                onChange={(e) => setCustomAttendee(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCustomAttendee();
+                  }
+                }}
+                placeholder="Add attendee manually (e.g., Outlet Manager)..."
+                className="flex-1 px-3 py-1.5 rounded-xl border border-[#DFD5C8] text-xs focus:outline-none focus:ring-2 focus:ring-[#3D0603]/20"
+              />
+              <button
+                type="button"
+                onClick={addCustomAttendee}
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-[#3D0603] border border-[#DFD5C8] text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add
+              </button>
             </div>
           </div>
 
