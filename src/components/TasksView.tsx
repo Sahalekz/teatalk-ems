@@ -267,11 +267,30 @@ export const TasksView: React.FC<TasksViewProps> = ({
   };
 
   const handleDelete = async () => {
-    if (!editingTask || !isDirector) return;
-    if (!confirm(`Delete task "${editingTask.title}"?`)) return;
-    await deleteTask(editingTask, currentUser);
-    await onRefresh();
-    setModalOpen(false);
+    if (!editingTask) return;
+    const allowed =
+      isDirector ||
+      (editingTask.owner_email.toLowerCase() === currentUser.email.toLowerCase() &&
+        editingTask.status !== 'Achieved');
+    if (!allowed) return;
+    if (
+      !confirm(
+        `Permanently delete "${editingTask.title}"? It will be removed for everyone and excluded from all counts.`
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      await deleteTask(editingTask, currentUser);
+      await onRefresh();
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to delete task');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filtered = tasks.filter((t) => {
@@ -767,11 +786,12 @@ export const TasksView: React.FC<TasksViewProps> = ({
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#EFE8DE]">
             <div>
-              {editingTask && isDirector && (
+              {editingTask && (isDirector || (isOwnedByMe && !isLockedApproved)) && (
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={handleDelete}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Delete
                 </button>

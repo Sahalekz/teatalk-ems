@@ -409,7 +409,16 @@ create policy "tasks_write_update" on public.tasks
   );
 
 drop policy if exists "tasks_director_delete" on public.tasks;
-create policy "tasks_director_delete" on public.tasks for delete to authenticated using (private.is_director());
+drop policy if exists "tasks_write_delete" on public.tasks;
+create policy "tasks_write_delete" on public.tasks
+  for delete to authenticated
+  using (
+    private.is_director()
+    or (
+      lower(owner_email) = lower((select auth.jwt())->>'email')
+      and status <> 'Achieved'
+    )
+  );
 
 -- Reports write policies (Director full; Head own-only & never Reviewed)
 drop policy if exists "reports_write_insert" on public.reports;

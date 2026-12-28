@@ -383,18 +383,44 @@ export async function upsertTask(
 }
 
 export async function deleteTask(task: TaskItem, actor: UserProfile): Promise<void> {
-  if (!isDirector(actor)) {
-    throw new Error('Only the Director can delete tasks.');
+  const director = isDirector(actor);
+  const actorEmail = actor.email.toLowerCase();
+
+  if (!director) {
+    if (task.owner_email.toLowerCase() !== actorEmail) {
+      throw new Error('You can only delete your own tasks.');
+    }
+    if (task.status === 'Achieved') {
+      throw new Error('Approved tasks cannot be deleted by department heads. Ask the Director.');
+    }
   }
+
   if (DATABASE_MODE === 'supabase' && supabase) {
-    const { error } = await supabase.from('tasks').delete().eq('id', task.id);
+    const { data, error } = await supabase
+      .from('tasks')
+      .delete()
+      .eq('id', task.id)
+      .select('id');
     if (error) throw new Error(error.message);
+    if (!data || data.length === 0) {
+      throw new Error('Unable to delete this task. You may not have permission.');
+    }
   } else {
     const db = loadLocalDB();
+    const existing = db.tasks.find((t) => t.id === task.id);
+    if (!existing) throw new Error('Task not found.');
+    if (!director) {
+      if (existing.owner_email.toLowerCase() !== actorEmail) {
+        throw new Error('You can only delete your own tasks.');
+      }
+      if (existing.status === 'Achieved') {
+        throw new Error('Approved tasks cannot be deleted by department heads. Ask the Director.');
+      }
+    }
     db.tasks = db.tasks.filter((t) => t.id !== task.id);
     saveLocalDB(db);
   }
-  await addAuditLog(actor, 'TASK_DELETED', 'task', `Deleted task "${task.title}"`, task.id);
+  await addAuditLog(actor, 'TASK_DELETED', 'task', `Permanently deleted task "${task.title}"`, task.id);
 }
 
 export async function upsertMeeting(
