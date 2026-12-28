@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -67,8 +67,12 @@ export const DashboardView: React.FC<DashboardProps> = ({
   onNavigate,
   onOpenTask,
 }) => {
+  const [showAll, setShowAll] = useState(false);
+
   const isDirector = currentUser.role === 'director';
-  const periodTasks = tasks.filter((t) => t.cadence === cadence && t.period_key === periodKey);
+  const periodTasks = showAll
+    ? tasks
+    : tasks.filter((t) => t.cadence === cadence && t.period_key === periodKey);
   const myPeriodTasks = periodTasks.filter(
     (t) => t.owner_email.toLowerCase() === currentUser.email.toLowerCase()
   );
@@ -76,6 +80,11 @@ export const DashboardView: React.FC<DashboardProps> = ({
   const stats = computeTaskStats(scopedPeriodTasks);
 
   const prevKey = getAdjacentPeriodKey(cadence, periodKey, -1);
+
+  const handleCadenceSelect = (next: Cadence) => {
+    setShowAll(false);
+    onCadenceChange(next);
+  };
 
   // Action tracker: carried-forward or overdue tasks (all for Director, own-only for Heads)
   const actionTrackerTasks = tasks
@@ -94,57 +103,123 @@ export const DashboardView: React.FC<DashboardProps> = ({
       (t) => t.owner_email.toLowerCase() === head.email.toLowerCase()
     );
     const hStats = computeTaskStats(headTasks);
-    const evalRec = evaluations.find(
-      (e) =>
-        e.subject_email.toLowerCase() === head.email.toLowerCase() &&
-        e.cadence === cadence &&
-        e.period_key === periodKey
-    );
-    const prevEval = evaluations.find(
-      (e) =>
-        e.subject_email.toLowerCase() === head.email.toLowerCase() &&
-        e.cadence === cadence &&
-        e.period_key === prevKey
-    );
-    const auto = computeAutoEvalStats(head.email, cadence, periodKey, tasks, reports);
+    let totalScore = 0;
+    let prevScore = 0;
+    let hasEval = false;
+    let delta: number | null = null;
+    let reportsSubmitted = 0;
+    let weeklyScore = 0;
+    let monthlyScore = 0;
 
-    // Live total: use saved evaluation score if present, otherwise preview score from auto stats
-    const totalScore = evalRec
-      ? Number(
-          (
-            auto.suggested_task_score +
-            evalRec.kpi_score +
-            evalRec.report_score +
-            evalRec.followup_score
-          ).toFixed(1)
-        )
-      : Number((auto.suggested_task_score + auto.suggested_report_score).toFixed(1));
+    if (showAll) {
+      const headEvals = evaluations.filter(
+        (e) => e.subject_email.toLowerCase() === head.email.toLowerCase()
+      );
+      const weeklyEvals = headEvals
+        .filter((e) => e.cadence === 'weekly')
+        .sort((a, b) => b.period_key.localeCompare(a.period_key));
+      const monthlyEvals = headEvals
+        .filter((e) => e.cadence === 'monthly')
+        .sort((a, b) => b.period_key.localeCompare(a.period_key));
+
+      const taskScoreAll =
+        hStats.total > 0 ? Number(((hStats.achieved / hStats.total) * 40).toFixed(1)) : 0;
+      const headReports = reports.filter(
+        (r) =>
+          r.owner_email.toLowerCase() === head.email.toLowerCase() &&
+          (r.status === 'Submitted' || r.status === 'Reviewed')
+      );
+      reportsSubmitted = headReports.length;
+
+      if (headEvals.length > 0) {
+        hasEval = true;
+        const avgKpi =
+          headEvals.reduce((sum, e) => sum + e.kpi_score, 0) / headEvals.length;
+        const avgRep =
+          headEvals.reduce((sum, e) => sum + e.report_score, 0) / headEvals.length;
+        const avgFol =
+          headEvals.reduce((sum, e) => sum + e.followup_score, 0) / headEvals.length;
+        totalScore = Number((taskScoreAll + avgKpi + avgRep + avgFol).toFixed(1));
+      } else {
+        const repBonus = reportsSubmitted > 0 ? 15 : 0;
+        totalScore = Number((taskScoreAll + repBonus).toFixed(1));
+      }
+
+      weeklyScore = weeklyEvals[0]?.total_score ?? 0;
+      monthlyScore = monthlyEvals[0]?.total_score ?? 0;
+    } else {
+      const evalRec = evaluations.find(
+        (e) =>
+          e.subject_email.toLowerCase() === head.email.toLowerCase() &&
+          e.cadence === cadence &&
+          e.period_key === periodKey
+      );
+      const prevEval = evaluations.find(
+        (e) =>
+          e.subject_email.toLowerCase() === head.email.toLowerCase() &&
+          e.cadence === cadence &&
+          e.period_key === prevKey
+      );
+      const auto = computeAutoEvalStats(head.email, cadence, periodKey, tasks, reports);
+
+      // Live total: use saved evaluation score if present, otherwise preview score from auto stats
+      totalScore = evalRec
+        ? Number(
+            (
+              auto.suggested_task_score +
+              evalRec.kpi_score +
+              evalRec.report_score +
+              evalRec.followup_score
+            ).toFixed(1)
+          )
+        : Number((auto.suggested_task_score + auto.suggested_report_score).toFixed(1));
+      prevScore = prevEval?.total_score ?? 0;
+      hasEval = Boolean(evalRec);
+      delta = prevEval ? Number((totalScore - prevEval.total_score).toFixed(1)) : null;
+      reportsSubmitted = auto.reports_submitted;
+    }
+
     const grade = getGradeFromScore(totalScore);
-    const delta = prevEval ? Number((totalScore - prevEval.total_score).toFixed(1)) : null;
 
     return {
       head,
       stats: hStats,
       totalScore,
-      prevScore: prevEval?.total_score ?? 0,
-      hasEval: Boolean(evalRec),
+      prevScore,
+      weeklyScore,
+      monthlyScore,
+      hasEval,
       grade,
       delta,
-      reportsSubmitted: auto.reports_submitted,
+      reportsSubmitted,
     };
   }).sort((a, b) => b.totalScore - a.totalScore);
 
-  const chartData = leaderboard.map((row) => ({
-    name: row.head.name.split(' ')[0],
-    Current: row.totalScore,
-    Previous: row.prevScore,
-  }));
+  const chartData = leaderboard.map((row) =>
+    showAll
+      ? {
+          name: row.head.name.split(' ')[0],
+          Weekly: row.weeklyScore,
+          Monthly: row.monthlyScore,
+        }
+      : {
+          name: row.head.name.split(' ')[0],
+          Current: row.totalScore,
+          Previous: row.prevScore,
+        }
+  );
 
   const kpiCards = [
     {
       label: isDirector ? 'Total Tasks' : 'My Tasks',
       value: stats.total,
-      sub: isDirector ? 'All assigned this period' : 'Assigned to you or self-added',
+      sub: showAll
+        ? isDirector
+          ? 'All weekly & monthly tasks'
+          : 'All your weekly & monthly tasks'
+        : isDirector
+        ? 'All assigned this period'
+        : 'Assigned to you or self-added',
       icon: ListChecks,
       tone: 'text-stone-700 bg-stone-100',
     },
@@ -189,15 +264,18 @@ export const DashboardView: React.FC<DashboardProps> = ({
               : `Welcome, ${currentUser.name.split(' ')[0]}`}
           </h1>
           <p className="text-sm text-stone-500 mt-0.5">
-            {formatPeriodLabel(cadence, periodKey)}
+            {showAll ? 'All tasks (Weekly & Monthly)' : formatPeriodLabel(cadence, periodKey)}
           </p>
         </div>
         <PeriodSelector
           cadence={cadence}
           periodKey={periodKey}
-          onCadenceChange={onCadenceChange}
+          onCadenceChange={handleCadenceSelect}
           onPeriodKeyChange={onPeriodKeyChange}
           onJumpCurrent={onJumpCurrent}
+          showAllOption
+          isAllSelected={showAll}
+          onSelectAll={() => setShowAll(true)}
         />
       </div>
 
@@ -233,7 +311,8 @@ export const DashboardView: React.FC<DashboardProps> = ({
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-[#C47B0A]" />
               <h2 className="text-sm font-bold text-[#24120F]">
-                Department Head Performance ({cadence === 'weekly' ? 'Weekly' : 'Monthly'})
+                Department Head Performance (
+                {showAll ? 'All — Weekly & Monthly' : cadence === 'weekly' ? 'Weekly' : 'Monthly'})
               </h2>
             </div>
             <button
@@ -326,7 +405,9 @@ export const DashboardView: React.FC<DashboardProps> = ({
         <div className="xl:col-span-5 bg-white rounded-2xl border border-[#EAE2D8] shadow-2xs p-5 flex flex-col print-card">
           <div className="mb-4">
             <h2 className="text-sm font-bold text-[#24120F]">
-              Current vs Previous {cadence === 'weekly' ? 'Week' : 'Month'}
+              {showAll
+                ? 'Weekly vs Monthly Score'
+                : `Current vs Previous ${cadence === 'weekly' ? 'Week' : 'Month'}`}
             </h2>
             <p className="text-xs text-stone-500 mt-0.5">
               100-mark score comparison across department heads
@@ -357,17 +438,29 @@ export const DashboardView: React.FC<DashboardProps> = ({
                     fontSize: 12,
                   }}
                 />
-                <Bar dataKey="Previous" fill="#F9B128" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                <Bar dataKey="Current" fill="#3D0603" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar
+                  dataKey={showAll ? 'Weekly' : 'Previous'}
+                  fill="#F9B128"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={32}
+                />
+                <Bar
+                  dataKey={showAll ? 'Monthly' : 'Current'}
+                  fill="#3D0603"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={32}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
           <div className="flex items-center justify-center gap-5 mt-2 text-xs text-stone-500">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#F9B128]" /> Previous
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#F9B128]" />{' '}
+              {showAll ? 'Weekly' : 'Previous'}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#3D0603]" /> Current
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#3D0603]" />{' '}
+              {showAll ? 'Monthly' : 'Current'}
             </span>
           </div>
         </div>

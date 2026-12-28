@@ -84,7 +84,19 @@ export const PeriodSelector: React.FC<{
   onCadenceChange: (c: Cadence) => void;
   onPeriodKeyChange: (k: string) => void;
   onJumpCurrent?: () => void;
-}> = ({ cadence, periodKey, onCadenceChange, onPeriodKeyChange, onJumpCurrent }) => (
+  showAllOption?: boolean;
+  isAllSelected?: boolean;
+  onSelectAll?: () => void;
+}> = ({
+  cadence,
+  periodKey,
+  onCadenceChange,
+  onPeriodKeyChange,
+  onJumpCurrent,
+  showAllOption = false,
+  isAllSelected = false,
+  onSelectAll,
+}) => (
   <div className="flex flex-wrap items-center gap-2 no-print">
     <div className="inline-flex p-0.5 rounded-xl bg-white border border-[#EAE2D8] shadow-2xs">
       {(['weekly', 'monthly'] as Cadence[]).map((c) => (
@@ -92,7 +104,7 @@ export const PeriodSelector: React.FC<{
           key={c}
           onClick={() => onCadenceChange(c)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition cursor-pointer ${
-            cadence === c
+            !isAllSelected && cadence === c
               ? 'bg-[#3D0603] text-[#F9B128] shadow-xs'
               : 'text-stone-600 hover:text-[#3D0603]'
           }`}
@@ -100,33 +112,49 @@ export const PeriodSelector: React.FC<{
           {c}
         </button>
       ))}
+      {showAllOption && onSelectAll && (
+        <button
+          onClick={onSelectAll}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            isAllSelected
+              ? 'bg-[#3D0603] text-[#F9B128] shadow-xs'
+              : 'text-stone-600 hover:text-[#3D0603]'
+          }`}
+        >
+          All
+        </button>
+      )}
     </div>
-    <div className="inline-flex items-center gap-1 bg-white border border-[#EAE2D8] rounded-xl px-1.5 py-1 shadow-2xs">
-      <button
-        onClick={() => onPeriodKeyChange(getAdjacentPeriodKey(cadence, periodKey, -1))}
-        className="p-1 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-        aria-label="Previous period"
-      >
-        <ChevronLeft className="w-4 h-4" />
-      </button>
-      <span className="text-xs font-semibold text-stone-800 px-2 min-w-[140px] text-center">
-        {formatPeriodLabel(cadence, periodKey)}
-      </span>
-      <button
-        onClick={() => onPeriodKeyChange(getAdjacentPeriodKey(cadence, periodKey, 1))}
-        className="p-1 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-        aria-label="Next period"
-      >
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    </div>
-    {onJumpCurrent && (
-      <button
-        onClick={onJumpCurrent}
-        className="px-2.5 py-1.5 text-xs font-medium text-[#3D0603] hover:bg-[#FEF6E5] rounded-lg transition cursor-pointer"
-      >
-        Today
-      </button>
+    {!isAllSelected && (
+      <>
+        <div className="inline-flex items-center gap-1 bg-white border border-[#EAE2D8] rounded-xl px-1.5 py-1 shadow-2xs">
+          <button
+            onClick={() => onPeriodKeyChange(getAdjacentPeriodKey(cadence, periodKey, -1))}
+            className="p-1 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
+            aria-label="Previous period"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-xs font-semibold text-stone-800 px-2 min-w-[140px] text-center">
+            {formatPeriodLabel(cadence, periodKey)}
+          </span>
+          <button
+            onClick={() => onPeriodKeyChange(getAdjacentPeriodKey(cadence, periodKey, 1))}
+            className="p-1 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
+            aria-label="Next period"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+        {onJumpCurrent && (
+          <button
+            onClick={onJumpCurrent}
+            className="px-2.5 py-1.5 text-xs font-medium text-[#3D0603] hover:bg-[#FEF6E5] rounded-lg transition cursor-pointer"
+          >
+            Today
+          </button>
+        )}
+      </>
     )}
   </div>
 );
