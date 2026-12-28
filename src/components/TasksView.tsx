@@ -270,7 +270,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
     if (!editingTask) return;
     const allowed =
       isDirector ||
-      (editingTask.owner_email.toLowerCase() === currentUser.email.toLowerCase() &&
+      (editingTask.created_by.toLowerCase() === currentUser.email.toLowerCase() &&
         editingTask.status !== 'Achieved');
     if (!allowed) return;
     if (
@@ -786,7 +786,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#EFE8DE]">
             <div>
-              {editingTask && (isDirector || (isOwnedByMe && !isLockedApproved)) && (
+              {editingTask && (isDirector || (isSelfCreatedTask && !isLockedApproved)) && (
                 <button
                   type="button"
                   disabled={saving}

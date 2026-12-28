@@ -387,8 +387,8 @@ export async function deleteTask(task: TaskItem, actor: UserProfile): Promise<vo
   const actorEmail = actor.email.toLowerCase();
 
   if (!director) {
-    if (task.owner_email.toLowerCase() !== actorEmail) {
-      throw new Error('You can only delete your own tasks.');
+    if (task.created_by.toLowerCase() !== actorEmail) {
+      throw new Error('Only the task creator or the Director can delete this task.');
     }
     if (task.status === 'Achieved') {
       throw new Error('Approved tasks cannot be deleted by department heads. Ask the Director.');
@@ -410,8 +410,8 @@ export async function deleteTask(task: TaskItem, actor: UserProfile): Promise<vo
     const existing = db.tasks.find((t) => t.id === task.id);
     if (!existing) throw new Error('Task not found.');
     if (!director) {
-      if (existing.owner_email.toLowerCase() !== actorEmail) {
-        throw new Error('You can only delete your own tasks.');
+      if (existing.created_by.toLowerCase() !== actorEmail) {
+        throw new Error('Only the task creator or the Director can delete this task.');
       }
       if (existing.status === 'Achieved') {
         throw new Error('Approved tasks cannot be deleted by department heads. Ask the Director.');

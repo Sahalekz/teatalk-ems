@@ -415,7 +415,7 @@ create policy "tasks_write_delete" on public.tasks
   using (
     private.is_director()
     or (
-      lower(owner_email) = lower((select auth.jwt())->>'email')
+      lower(created_by) = lower((select auth.jwt())->>'email')
       and status <> 'Achieved'
     )
   );
