@@ -67,14 +67,22 @@ export const DashboardView: React.FC<DashboardProps> = ({
   onNavigate,
   onOpenTask,
 }) => {
+  const isDirector = currentUser.role === 'director';
   const periodTasks = tasks.filter((t) => t.cadence === cadence && t.period_key === periodKey);
-  const stats = computeTaskStats(periodTasks);
+  const myPeriodTasks = periodTasks.filter(
+    (t) => t.owner_email.toLowerCase() === currentUser.email.toLowerCase()
+  );
+  const scopedPeriodTasks = isDirector ? periodTasks : myPeriodTasks;
+  const stats = computeTaskStats(scopedPeriodTasks);
 
   const prevKey = getAdjacentPeriodKey(cadence, periodKey, -1);
 
-  // Action tracker: carried-forward or overdue tasks across all periods
+  // Action tracker: carried-forward or overdue tasks (all for Director, own-only for Heads)
   const actionTrackerTasks = tasks
     .filter((t) => {
+      if (!isDirector && t.owner_email.toLowerCase() !== currentUser.email.toLowerCase()) {
+        return false;
+      }
       const eff = getEffectiveStatus(t);
       return t.status !== 'Achieved' && (eff === 'Overdue' || t.carried_forward);
     })
@@ -134,9 +142,9 @@ export const DashboardView: React.FC<DashboardProps> = ({
 
   const kpiCards = [
     {
-      label: 'Total Tasks',
+      label: isDirector ? 'Total Tasks' : 'My Tasks',
       value: stats.total,
-      sub: 'Assigned this period',
+      sub: isDirector ? 'All assigned this period' : 'Assigned to you or self-added',
       icon: ListChecks,
       tone: 'text-stone-700 bg-stone-100',
     },
@@ -370,7 +378,9 @@ export const DashboardView: React.FC<DashboardProps> = ({
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFE8DE]">
           <div>
             <h2 className="text-sm font-bold text-[#24120F]">
-              Action Tracker — Carried Forward &amp; Overdue
+              {isDirector
+                ? 'Action Tracker — Carried Forward & Overdue'
+                : 'My Action Tracker — Carried Forward & Overdue'}
             </h2>
             <p className="text-xs text-stone-500 mt-0.5">
               Unfinished items remain visible automatically until approved by the Director.

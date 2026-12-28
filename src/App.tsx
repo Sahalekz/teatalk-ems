@@ -119,9 +119,15 @@ export function App() {
     return <LoginView onAuthenticated={setUser} />;
   }
 
-  const overdueBadgeCount = db.tasks.filter(
-    (t) => t.status !== 'Achieved' && t.due_date < new Date().toISOString().slice(0, 10)
-  ).length;
+  const overdueBadgeCount = db.tasks.filter((t) => {
+    if (
+      user.role !== 'director' &&
+      t.owner_email.toLowerCase() !== user.email.toLowerCase()
+    ) {
+      return false;
+    }
+    return t.status !== 'Achieved' && t.due_date < new Date().toISOString().slice(0, 10);
+  }).length;
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
