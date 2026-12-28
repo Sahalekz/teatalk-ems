@@ -787,7 +787,7 @@ export function createSeedData(): DatabaseState {
         action: 'TASK_APPROVED',
         entity_type: 'task',
         entity_id: 't-w1',
-        details: 'Approved "Kitchen wastage report & root-cause log" for Jibin Mathew.',
+        details: 'Approved "Kitchen wastage report & root-cause log" for Jibin Babu.',
         created_at: shiftDate(now, -1) + 'T10:30:00Z',
       },
       {

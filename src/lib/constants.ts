@@ -15,12 +15,12 @@ export const TEATALK_USERS: UserProfile[] = [
   {
     id: 'user-jibin',
     email: 'jibin@teatalk.com',
-    name: 'Jibin Mathew',
+    name: 'Jibin Babu',
     role: 'head',
     title: 'GM & Central Kitchen Head',
     department: 'GM & Central Kitchen',
     access_scope: 'GM & Central Kitchen reports, own tasks (create & update), view team scores',
-    avatar_initials: 'JM',
+    avatar_initials: 'JB',
     accent_color: '#7A2E1D',
   },
   {

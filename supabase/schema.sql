@@ -38,7 +38,7 @@ begin
     on conflict (email) do update set id = excluded.id;
   elsif lower(new.email) = 'jibin@teatalk.com' then
     insert into public.profiles (id, email, name, role, title, department, access_scope, avatar_initials, accent_color)
-    values (new.id, lower(new.email), 'Jibin Mathew', 'head', 'GM & Central Kitchen Head', 'GM & Central Kitchen', 'GM & Central Kitchen reports, own tasks (create & update), view team scores', 'JM', '#7A2E1D')
+    values (new.id, lower(new.email), 'Jibin Babu', 'head', 'GM & Central Kitchen Head', 'GM & Central Kitchen', 'GM & Central Kitchen reports, own tasks (create & update), view team scores', 'JB', '#7A2E1D')
     on conflict (email) do update set id = excluded.id;
   elsif lower(new.email) = 'farhan@teatalk.com' then
     insert into public.profiles (id, email, name, role, title, department, access_scope, avatar_initials, accent_color)

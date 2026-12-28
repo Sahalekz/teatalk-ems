@@ -7,7 +7,7 @@ A streamlined, responsive web app built from the **Teatalk Management Performanc
 | User | Email | Role | Access Scope |
 | --- | --- | --- | --- |
 | Director | `director@teatalk.com` | Director / Admin | Full dashboard, all reports, approvals, scoring, evaluations, meetings |
-| Jibin Mathew | `jibin@teatalk.com` | GM & Central Kitchen Head | GM & Central Kitchen reports, assigned tasks, own score (+ view team scores) |
+| Jibin Babu | `jibin@teatalk.com` | GM & Central Kitchen Head | GM & Central Kitchen reports, assigned tasks, own score (+ view team scores) |
 | Farhan Siddique | `farhan@teatalk.com` | HR & Total Outlet Operations Head | HR & Operations reports, assigned tasks, own score (+ view team scores) |
 | Ajmal Rasheed | `ajmal@teatalk.com` | Purchase Manager | Purchase & Inventory reports, assigned tasks, own score (+ view team scores) |
 
