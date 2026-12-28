@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Calendar,
   Plus,
+  Printer,
   Trash2,
   Users,
   ArrowRight,
@@ -47,6 +48,27 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<MeetingRecord | null>(null);
   const [saving, setSaving] = useState(false);
+  const [printingMeetingId, setPrintingMeetingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleAfterPrint = () => setPrintingMeetingId(null);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => window.removeEventListener('afterprint', handleAfterPrint);
+  }, []);
+
+  const handlePrintSingle = (meetingId: string) => {
+    setPrintingMeetingId(meetingId);
+    setTimeout(() => {
+      window.print();
+    }, 80);
+  };
+
+  const handlePrintAll = () => {
+    setPrintingMeetingId(null);
+    setTimeout(() => {
+      window.print();
+    }, 50);
+  };
 
   const [title, setTitle] = useState('');
   const [type, setType] = useState<Cadence>('weekly');
@@ -138,7 +160,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
         <div>
           <h1 className="text-2xl font-bold text-[#24120F] tracking-tight">
             Weekly &amp; Monthly Meetings
@@ -148,16 +170,24 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
           </p>
         </div>
 
-        {isDirector && (
-          <div className="flex items-center gap-2 no-print">
+        <div className="flex items-center gap-2 no-print">
+          {filtered.length > 0 && (
+            <button
+              onClick={handlePrintAll}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE2D8] bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" /> Print All
+            </button>
+          )}
+          {isDirector && (
             <button
               onClick={() => openNew('weekly')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3D0603] hover:bg-[#2A0402] text-white text-xs font-semibold cursor-pointer shadow-xs"
             >
               <Plus className="w-4 h-4" /> Log Meeting
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Type filter */}
@@ -195,11 +225,42 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
         <div className="space-y-4">
           {filtered.map((m) => {
             const linkedTasks = tasks.filter((t) => t.meeting_id === m.id);
+            const hideOnPrint = printingMeetingId !== null && printingMeetingId !== m.id;
             return (
               <div
                 key={m.id}
-                className="bg-white rounded-2xl border border-[#EAE2D8] shadow-2xs overflow-hidden print-card"
+                className={`bg-white rounded-2xl border border-[#EAE2D8] shadow-2xs overflow-hidden print-card ${
+                  hideOnPrint ? 'no-print' : ''
+                }`}
               >
+                {/* Print-only Teatalk official minutes header */}
+                <div className="print-only px-6 pt-5 pb-3 border-b-2 border-[#3D0603]">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src="/teatalk-logo.png"
+                        alt="Teatalk"
+                        className="w-12 h-12 object-contain"
+                      />
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#C47B0A]">
+                          Teatalk — Official Record
+                        </p>
+                        <h2 className="text-lg font-extrabold text-[#3D0603] leading-tight">
+                          Meeting Minutes
+                        </h2>
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] text-stone-600">
+                      <p className="font-bold text-stone-900">
+                        {m.type === 'monthly' ? 'Monthly Review' : 'Weekly Meeting'}
+                      </p>
+                      <p>Date: {formatShortDate(m.meeting_date)}</p>
+                      <p>Period: {formatPeriodLabel(m.type, m.period_key)}</p>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="px-5 py-4 border-b border-[#F3ECE2] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#FCF9F4]">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -223,6 +284,13 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 no-print">
+                    <button
+                      onClick={() => handlePrintSingle(m.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-stone-50 text-stone-700 border border-[#DFD5C8] text-xs font-semibold cursor-pointer"
+                      title="Print or save PDF of this meeting minute"
+                    >
+                      <Printer className="w-3.5 h-3.5" /> Print
+                    </button>
                     <button
                       onClick={() => onEvaluateFromMeeting(m.type, m.period_key)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FEF3C7] hover:bg-amber-200/70 text-[#92400E] border border-amber-200 text-xs font-semibold cursor-pointer"
@@ -341,13 +409,35 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <Pill className={getStatusBadgeClasses(eff)}>{eff}</Pill>
-                                <ArrowRight className="w-3.5 h-3.5 text-stone-300" />
+                                <ArrowRight className="w-3.5 h-3.5 text-stone-300 no-print" />
                               </div>
                             </button>
                           );
                         })}
                       </div>
                     )}
+                  </div>
+                </div>
+
+                {/* Print-only Filing & Sign-off Footer */}
+                <div className="print-only px-6 py-4 border-t border-stone-300 mt-2">
+                  <div className="grid grid-cols-2 gap-8 pt-6 text-[11px] text-stone-600">
+                    <div>
+                      <div className="border-t border-stone-400 pt-1.5 font-semibold text-stone-800">
+                        Director / Chair Signature
+                      </div>
+                      <p className="text-[10px] text-stone-500 mt-0.5">
+                        Recorded by: {getUserByEmail(m.created_by)?.name || m.created_by}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="border-t border-stone-400 pt-1.5 font-semibold text-stone-800">
+                        Filing Date / Acknowledgement
+                      </div>
+                      <p className="text-[10px] text-stone-500 mt-0.5">
+                        Printed: {new Date().toLocaleDateString()}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
