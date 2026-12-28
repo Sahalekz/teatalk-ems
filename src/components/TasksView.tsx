@@ -46,10 +46,8 @@ interface TasksViewProps {
   onClearDefaultMeeting?: () => void;
 }
 
-const HEAD_STATUS_OPTIONS: TaskStatus[] = ['Not Started', 'In Progress', 'Pending', 'Submitted'];
+const HEAD_STATUS_OPTIONS: TaskStatus[] = ['Pending', 'Submitted'];
 const DIRECTOR_STATUS_OPTIONS: TaskStatus[] = [
-  'Not Started',
-  'In Progress',
   'Pending',
   'Submitted',
   'Overdue',
@@ -91,7 +89,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
   const [assignedDate, setAssignedDate] = useState(getTodayISO());
   const [dueDate, setDueDate] = useState(getTodayISO());
   const [priority, setPriority] = useState<TaskPriority>('Medium');
-  const [status, setStatus] = useState<TaskStatus>('Not Started');
+  const [status, setStatus] = useState<TaskStatus>('Pending');
   const [remarks, setRemarks] = useState('');
   const [proofUrl, setProofUrl] = useState('');
   const [proofName, setProofName] = useState('');
@@ -134,7 +132,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
     due.setDate(due.getDate() + (c === 'weekly' ? 5 : 14));
     setDueDate(due.toISOString().slice(0, 10));
     setPriority('Medium');
-    setStatus('Not Started');
+    setStatus('Pending');
     setRemarks('');
     setProofUrl('');
     setProofName('');

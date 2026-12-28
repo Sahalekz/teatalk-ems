@@ -16,13 +16,7 @@ export type Cadence = 'weekly' | 'monthly';
 
 export type TaskPriority = 'High' | 'Medium' | 'Low';
 
-export type TaskStatus =
-  | 'Not Started'
-  | 'In Progress'
-  | 'Submitted'
-  | 'Achieved'
-  | 'Pending'
-  | 'Overdue';
+export type TaskStatus = 'Pending' | 'Submitted' | 'Overdue' | 'Achieved';
 
 export interface TaskItem {
   id: string;

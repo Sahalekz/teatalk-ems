@@ -233,7 +233,7 @@ export const DashboardView: React.FC<DashboardProps> = ({
     {
       label: 'Pending',
       value: stats.pending,
-      sub: 'In progress / awaiting',
+      sub: 'Awaiting completion / review',
       icon: Clock,
       tone: 'text-amber-700 bg-amber-50',
     },

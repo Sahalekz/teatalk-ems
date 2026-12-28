@@ -106,7 +106,7 @@ create table if not exists public.tasks (
   assigned_date date not null default current_date,
   due_date date not null,
   priority text not null check (priority in ('High', 'Medium', 'Low')) default 'Medium',
-  status text not null check (status in ('Not Started', 'In Progress', 'Submitted', 'Achieved', 'Pending', 'Overdue')) default 'Not Started',
+  status text not null check (status in ('Pending', 'Submitted', 'Overdue', 'Achieved')) default 'Pending',
   remarks text not null default '',
   proof_url text,
   proof_name text,
